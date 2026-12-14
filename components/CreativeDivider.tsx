@@ -11,8 +11,8 @@ interface CreativeDividerProps {
 
 export const CreativeDivider: React.FC<CreativeDividerProps> = ({
   topColor = "transparent",
-  bottomColor = "#4F46E5",
-  accentColor = "#CCFF00"
+  bottomColor = "#EA7100",
+  accentColor = "#EA7100"
 }) => {
   return (
     <div className="relative w-full h-24 md:h-40 overflow-visible z-30 pointer-events-none">
@@ -44,7 +44,7 @@ export const CreativeDivider: React.FC<CreativeDividerProps> = ({
             scale: [1, 1.1, 1]
           }}
           transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute left-[10%] top-0 text-brand-neon opacity-40"
+          className="absolute left-[10%] top-0 text-[#EA7100] opacity-40"
         >
           <Zap size={32} fill="currentColor" />
         </motion.div>
@@ -56,7 +56,7 @@ export const CreativeDivider: React.FC<CreativeDividerProps> = ({
             scale: [1, 1.2, 1]
           }}
           transition={{ duration: 7, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-          className="absolute right-[15%] top-4 text-brand-neon opacity-30"
+          className="absolute right-[15%] top-4 text-[#EA7100] opacity-30"
         >
           <Star size={24} fill="currentColor" />
         </motion.div>

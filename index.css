@@ -75,8 +75,8 @@
 }
 
 /* Prevent overflow globally */
-body {
-  overflow-x: hidden;
+html, body {
+  overflow-x: clip;
   width: 100%;
   position: relative;
 }

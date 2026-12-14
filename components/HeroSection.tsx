@@ -1,9 +1,8 @@
 
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MarqueeBanner } from './MarqueeBanner';
-import { SubtleWaveDivider } from './SubtleWaveDivider';
-import { Instagram, Church, Gamepad2, Calendar, Users, Book, Menu, X, ArrowRight, GraduationCap, Zap, Star, Music, Camera, ExternalLink } from 'lucide-react';
+import { Instagram, Church, Gamepad2, Calendar, Users, Book, Menu, X, ArrowRight, GraduationCap, Music, Camera, ExternalLink } from 'lucide-react';
 import { useSiteConfig, DEFAULT_SITE_CONFIG, SiteConfig } from '../hooks/useSiteConfig';
 import { PageType } from '../App';
 import { supabase } from '../lib/supabaseClient';
@@ -241,7 +240,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ previewConfig, onNavig
   const scrollToSection = (id: string) => {
     setIsMenuOpen(false);
     const element = document.getElementById(id);
-    if (element) element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (element) element.scrollIntoView({ behavior: 'smooth', block: id === 'action-section' ? 'start' : 'center' });
   };
 
   const menuItems = [
@@ -298,13 +297,13 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ previewConfig, onNavig
   const currentSlide = slides[currentIndex < slides.length ? currentIndex : 0];
 
   return (
-    <section ref={containerRef} className="relative w-full min-h-[80vh] md:min-h-[100dvh] lg:min-h-[100dvh] overflow-hidden bg-black">
+    <section ref={containerRef} className="relative w-full min-h-[100dvh] overflow-hidden bg-black">
       {/* O fundo preto padrão (bg-black) serve como base neutra e elegante antes do primeiro slide correto renderizar */}
 
 
       {/* Nav Menu renderizado imediatamente */}
       <motion.nav className="hero-nav-menu absolute top-[12%] md:top-[10%] lg:top-[90px] left-1/2 -translate-x-1/2 w-[85%] max-w-md z-[110]">
-        <button onClick={() => setIsMenuOpen(true)} className="w-full rounded-full px-5 py-2 md:px-5 md:py-2.5 lg:py-2 flex items-center justify-between border-2 border-black shadow-[4px_4px_0px_rgba(0,0,0,1)] relative overflow-hidden group transition-transform active:scale-95" style={{ backgroundColor: accentColor }}>
+        <button onClick={() => setIsMenuOpen(true)} className="w-full rounded-full px-5 py-2 md:px-5 md:py-2.5 lg:py-2 flex items-center justify-between border-2 border-black shadow-[4px_4px_0px_rgba(0,0,0,1)] relative overflow-hidden group transition-transform active:scale-95" style={{ backgroundColor: '#EA7100' }}>
              <div className="flex items-center gap-2 z-10"><span className="font-display italic text-xl md:text-2xl lg:text-xl text-black tracking-tight uppercase">UMADEMATS</span></div>
              <div className="z-10 w-8 h-8 md:w-8 md:h-8 flex items-center justify-center rounded-full group-hover:bg-black/10"><Menu className="text-black w-5 h-5 md:w-5 md:h-5" strokeWidth={2.5} /></div>
         </button>
@@ -443,7 +442,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ previewConfig, onNavig
                     // Original Photos Slide
                     <motion.div className="flex flex-col items-center justify-center px-4 w-full h-full relative" {...dragProps}>
                       <h2 className="hero-secondary-title text-[18vw] md:text-[5vw] xl:text-[5.5vw] leading-[0.85] font-display italic uppercase text-white text-center">FOTOS DO CONGRESSO</h2>
-                      <div className="absolute bottom-[10%] md:bottom-[15%] left-1/2 -translate-x-1/2 w-full flex justify-center"><SubtleWaveDivider className="opacity-50" width="250px" height="15px" color="#FFD700" /></div>
                       <div className="mt-6 md:mt-8 border-4 border-black shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] px-8 py-5 md:px-10 md:py-4 rotate-2 transform relative flex items-center gap-4 group hover:scale-105 transition-transform" style={{ backgroundColor: '#FFD700' }}>
                         <Camera className="text-black w-8 h-8 md:w-12 md:h-12" />
                         <h3 className="hero-box-title text-[11vw] md:text-[4vw] xl:text-[4.5vw] leading-none font-fun text-black uppercase tracking-tight">CLIQUE AQUI</h3>
@@ -453,7 +451,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ previewConfig, onNavig
                      // Original Main Slide
                      <motion.div className="flex flex-col items-center justify-center w-full h-full relative" {...dragProps}>
                        <h1 className="hero-main-title text-[42vw] md:text-[8vw] xl:text-[9vw] leading-[0.75] font-display uppercase text-white tracking-tighter drop-shadow-2xl">UMADE<br /><span style={{ color: accentColor }}>MATS</span></h1>
-                       <div className="absolute bottom-[10%] md:bottom-[15%] left-1/2 -translate-x-1/2 w-full flex justify-center"><SubtleWaveDivider className="opacity-40" width="300px" height="15px" color={accentColor} /></div>
                      </motion.div>
                   ) : (
                     // CMS Component Style
@@ -490,70 +487,62 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ previewConfig, onNavig
         </>
       )}
 
-      <AnimatePresence>
-        {showPhotosInfoModal && (
-          <motion.div 
-            initial={{ opacity: 0 }} 
-            animate={{ opacity: 1 }} 
-            exit={{ opacity: 0 }} 
-            className="fixed inset-0 z-[300] bg-black/90 flex flex-col items-center justify-center p-6 text-center backdrop-blur-md"
-          >
-            <motion.div 
-              initial={{ scale: 0.9, y: 20 }}
-              animate={{ scale: 1, y: 0 }}
-              className="max-w-md bg-[#1a1a1a] border-2 border-brand-neon p-8 rounded-3xl shadow-[0_0_50px_rgba(204,255,0,0.2)]"
-            >
-              <div className="w-16 h-16 bg-brand-neon rounded-full flex items-center justify-center mx-auto mb-6">
-                <Camera className="text-black w-8 h-8" />
-              </div>
-              <h3 className="text-2xl font-display uppercase text-white mb-4">Avisos de Galeria</h3>
-              <p className="text-white/80 font-sans text-sm leading-relaxed mb-6">
-                Devido a quantidade de fotos, pode ser que algumas estejam duplicadas ou fora da pasta do seu período.
-              </p>
-              <div className="flex items-center justify-center gap-3">
-                 <motion.div 
-                   animate={{ rotate: 360 }} 
-                   transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-                   className="w-5 h-5 border-2 border-brand-neon border-t-transparent rounded-full"
-                 />
-                 <span className="text-brand-neon font-display text-sm tracking-widest animate-pulse">REDIRECIONANDO...</span>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {typeof document !== 'undefined' && createPortal(
+        <>
+          <AnimatePresence>
+            {showPhotosInfoModal && (
+              <motion.div 
+                initial={{ opacity: 0 }} 
+                animate={{ opacity: 1 }} 
+                exit={{ opacity: 0 }} 
+                className="fixed inset-0 z-[300] bg-black/90 flex flex-col items-center justify-center p-6 text-center backdrop-blur-md"
+              >
+                <motion.div 
+                  initial={{ scale: 0.9, y: 20 }}
+                  animate={{ scale: 1, y: 0 }}
+                  className="max-w-md bg-[#1a1a1a] border-2 border-brand-neon p-8 rounded-3xl shadow-[0_0_50px_rgba(204,255,0,0.2)]"
+                >
+                  <div className="w-16 h-16 bg-brand-neon rounded-full flex items-center justify-center mx-auto mb-6">
+                    <Camera className="text-black w-8 h-8" />
+                  </div>
+                  <h3 className="text-2xl font-display uppercase text-white mb-4">Avisos de Galeria</h3>
+                  <p className="text-white/80 font-sans text-sm leading-relaxed mb-6">
+                    Devido a quantidade de fotos, pode ser que algumas estejam duplicadas ou fora da pasta do seu período.
+                  </p>
+                  <div className="flex items-center justify-center gap-3">
+                     <motion.div 
+                       animate={{ rotate: 360 }} 
+                       transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+                       className="w-5 h-5 border-2 border-brand-neon border-t-transparent rounded-full"
+                     />
+                     <span className="text-brand-neon font-display text-sm tracking-widest animate-pulse">REDIRECIONANDO...</span>
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
-      <AnimatePresence>
-        {isMenuOpen && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[200] bg-black/95 flex flex-col items-center justify-center p-6">
-                <button onClick={() => setIsMenuOpen(false)} className="absolute top-6 right-6 text-white/50 hover:text-white transition-colors"><X size={32} /></button>
-                <div className="flex flex-col gap-4 w-full max-w-md">
-                    {menuItems.map((item, idx) => (
-                        <motion.button key={idx} initial={{ x: -50, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: idx * 0.1 }} onClick={item.action} className="group flex items-center justify-between p-4 rounded-2xl bg-[#1a1a1a] border border-white/10 hover:border-brand-neon hover:bg-brand-neon/10 transition-colors">
-                            <div className="flex items-center gap-4">
-                                <div className="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-brand-neon group-hover:text-black"><item.icon size={20} /></div>
-                                <span className="font-display italic text-2xl text-white uppercase tracking-wide group-hover:text-brand-neon">{item.label}</span>
-                            </div>
-                            <ArrowRight className="text-white/30 group-hover:text-brand-neon group-hover:translate-x-1" />
-                        </motion.button>
-                    ))}
-                </div>
-            </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Divisor / Faixa Verde Padrão (MarqueeBanner) */}
-      <MarqueeBanner 
-        items={[
-          { text: "CONGRESSO 2026", icon: Zap },
-          { text: "EXPERIÊNCIA ÚNICA", icon: Star }
-        ]}
-        bgColor={isCopa ? "bg-[#ffdf00]" : "bg-brand-neon"}
-        textColor={isCopa ? "text-[#002776]" : "text-black"}
-        rotate={0}
-        position="bottom"
-        zIndex={30}
-      />
+          <AnimatePresence>
+            {isMenuOpen && (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[200] bg-black/95 flex flex-col items-center justify-center p-6">
+                    <button onClick={() => setIsMenuOpen(false)} className="absolute top-6 right-6 text-white/50 hover:text-[#EA7100] transition-colors"><X size={32} /></button>
+                    <div className="flex flex-col gap-4 w-full max-w-md">
+                        {menuItems.map((item, idx) => (
+                            <motion.button key={idx} initial={{ x: -50, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: idx * 0.1 }} onClick={item.action} className="group flex items-center justify-between p-4 rounded-2xl bg-[#1a1a1a] border border-white/10 hover:border-[#EA7100] hover:bg-[#EA7100]/10 transition-colors">
+                                <div className="flex items-center gap-4">
+                                    <div className="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-[#EA7100] group-hover:text-black"><item.icon size={20} /></div>
+                                    <span className="font-display italic text-2xl text-white uppercase tracking-wide group-hover:text-[#EA7100]">{item.label}</span>
+                                </div>
+                                <ArrowRight className="text-white/30 group-hover:text-[#EA7100] group-hover:translate-x-1" />
+                            </motion.button>
+                        ))}
+                    </div>
+                </motion.div>
+            )}
+          </AnimatePresence>
+        </>,
+        document.body
+      )}
     </section>
   );
 };

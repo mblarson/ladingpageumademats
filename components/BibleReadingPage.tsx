@@ -552,6 +552,60 @@ const BibleIntro: React.FC<{ onFinish: () => void }> = ({ onFinish }) => {
     );
 };
 
+let acfBibleInFlightPromise: Promise<any[]> | null = null;
+
+const fetchWithTimeout = async (url: string, timeoutMs: number, externalSignal?: AbortSignal): Promise<Response> => {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      clearTimeout(timeoutId);
+      throw new DOMException('Aborted', 'AbortError');
+    }
+    externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+  }
+
+  try {
+    return await fetch(url, { signal: controller.signal });
+  } finally {
+    clearTimeout(timeoutId);
+    if (externalSignal) {
+      externalSignal.removeEventListener('abort', onExternalAbort);
+    }
+  }
+};
+
+const getAcfBibleCached = async (): Promise<any[]> => {
+  if (typeof window !== 'undefined' && (window as any).__acfBibleCache) {
+    return (window as any).__acfBibleCache;
+  }
+  if (!acfBibleInFlightPromise) {
+    acfBibleInFlightPromise = (async () => {
+      try {
+        const res = await fetchWithTimeout(
+          'https://raw.githubusercontent.com/thiagobodruk/biblia/master/json/acf.json',
+          12000
+        );
+        if (!res.ok) throw new Error(`Falha ao carregar ACF (${res.status})`);
+        const data = await res.json();
+        if (!Array.isArray(data) || data.length === 0) {
+          throw new Error('Base ACF inválida ou vazia');
+        }
+        if (typeof window !== 'undefined') {
+          (window as any).__acfBibleCache = data;
+        }
+        return data;
+      } catch (err) {
+        acfBibleInFlightPromise = null;
+        throw err;
+      }
+    })();
+  }
+  return acfBibleInFlightPromise;
+};
+
 const ReadingReader: React.FC<{ 
   item: { id: string; ref: string } | null; 
   onClose: () => void; 
@@ -561,97 +615,29 @@ const ReadingReader: React.FC<{
   const [content, setContent] = useState<BibleTextResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const itemId = item?.id;
+  const itemRef = item?.ref;
+
   useEffect(() => {
-    if (!item) return;
+    if (!itemId || !itemRef) return;
 
-    // Helper para buscar a Bíblia Almeida (ACF) em cache para fallback de alta disponibilidade
-    const getAcfBible = async (): Promise<any[]> => {
-      if ((window as any).__acfBibleCache) return (window as any).__acfBibleCache;
-      const res = await fetch("https://raw.githubusercontent.com/thiagobodruk/biblia/master/json/acf.json");
-      if (!res.ok) throw new Error(`Falha no fallback (${res.status})`);
-      const data = await res.json();
-      (window as any).__acfBibleCache = data;
-      return data;
-    };
+    let isCancelled = false;
+    const abortController = new AbortController();
 
-    // Busca versículos de um capítulo através de múltiplas estratégias progressivas
+    // Busca versículos de um capítulo com base local ACF em cache + fallback API com timeout
     const fetchChapterVerses = async (bookInfo: BookInfo, chNum: number): Promise<Verse[]> => {
-      // 1. Tentativa Estruturada (Parameterized Endpoint): bible-api.com/data/almeida/:book_id/:chapter
-      // É a rota mais precisa da API pois busca direto no banco de dados pelo código canônico USFX sem passar por regex
+      // 1. Base completa Almeida Corrigida Fiel (ACF) em cache único de memória (zero rate-limit em intervalos)
       try {
-        const paramUrl = `https://bible-api.com/data/almeida/${bookInfo.id}/${chNum}`;
-        console.log(`📡 [Bible API Parameterized]: Tentando ${paramUrl}`);
-        const res = await fetch(paramUrl);
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data.verses) && data.verses.length > 0) {
-            console.log(`✅ [Bible API Parameterized Sucesso]: ${bookInfo.namePt} ${chNum} (${data.verses.length} versículos)`);
-            return data.verses.map((v: any) => ({
-              book_name: v.book_name || v.book || bookInfo.namePt,
-              chapter: Number(v.chapter),
-              verse: Number(v.verse),
-              text: v.text || ''
-            }));
-          }
-        }
-      } catch (err) {
-        console.warn(`Tentativa estruturada falhou para ${bookInfo.id} ${chNum}:`, err);
-      }
-
-      // 2. Tentativa por Referência em Português: bible-api.com/:ref?translation=almeida
-      try {
-        const ptQuery = encodeURIComponent(`${bookInfo.namePt} ${chNum}`);
-        const ptUrl = `https://bible-api.com/${ptQuery}?translation=almeida&single_chapter_book_matching=indifferent`;
-        console.log(`📡 [Bible API Natural PT]: Tentando ${ptUrl}`);
-        const res = await fetch(ptUrl);
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data.verses) && data.verses.length > 0) {
-            console.log(`✅ [Bible API Natural PT Sucesso]: ${bookInfo.namePt} ${chNum} (${data.verses.length} versículos)`);
-            return data.verses.map((v: any) => ({
-              book_name: v.book_name || v.book || bookInfo.namePt,
-              chapter: Number(v.chapter),
-              verse: Number(v.verse),
-              text: v.text || ''
-            }));
-          }
-        }
-      } catch (err) {
-        console.warn(`Tentativa natural PT falhou para ${bookInfo.namePt} ${chNum}:`, err);
-      }
-
-      // 3. Tentativa por Referência em Inglês: bible-api.com/:ref?translation=almeida
-      try {
-        const enQuery = encodeURIComponent(`${bookInfo.nameEn} ${chNum}`);
-        const enUrl = `https://bible-api.com/${enQuery}?translation=almeida&single_chapter_book_matching=indifferent`;
-        console.log(`📡 [Bible API Natural EN]: Tentando ${enUrl}`);
-        const res = await fetch(enUrl);
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data.verses) && data.verses.length > 0) {
-            console.log(`✅ [Bible API Natural EN Sucesso]: ${bookInfo.nameEn} ${chNum} (${data.verses.length} versículos)`);
-            return data.verses.map((v: any) => ({
-              book_name: v.book_name || v.book || bookInfo.namePt,
-              chapter: Number(v.chapter),
-              verse: Number(v.verse),
-              text: v.text || ''
-            }));
-          }
-        }
-      } catch (err) {
-        console.warn(`Tentativa natural EN falhou para ${bookInfo.nameEn} ${chNum}:`, err);
-      }
-
-      // 4. Fallback Ultra-Resiliente com o texto integral de João Ferreira de Almeida (ACF)
-      try {
-        console.log(`🛡️ [Bible Reader Fallback]: Carregando ${bookInfo.namePt} cap. ${chNum} da base autêntica Almeida (ACF)...`);
-        const bible = await getAcfBible();
+        const bible = await getAcfBibleCached();
         const bookIdx = CANONICAL_BOOKS.indexOf(bookInfo);
-        const bookData = bookIdx >= 0 ? bible[bookIdx] : bible.find((b: any) => b.abbrev === bookInfo.abbrev);
+        const targetNormAbbrev = normalizeBookString(bookInfo.abbrev);
+        const bookData =
+          (bookIdx >= 0 && bible[bookIdx]) ||
+          bible.find((b: any) => normalizeBookString(b?.abbrev || '') === targetNormAbbrev);
+
         if (bookData && Array.isArray(bookData.chapters)) {
           const chVerses = bookData.chapters[chNum - 1];
           if (Array.isArray(chVerses) && chVerses.length > 0) {
-            console.log(`✅ [Fallback ACF Sucesso]: ${bookInfo.namePt} ${chNum} (${chVerses.length} versículos)`);
             return chVerses.map((txt: string, idx: number) => ({
               book_name: bookInfo.namePt,
               chapter: chNum,
@@ -660,25 +646,67 @@ const ReadingReader: React.FC<{
             }));
           }
         }
-      } catch (fallbackErr) {
-        console.error(`🚨 [Fallback ACF Falhou]:`, fallbackErr);
+      } catch (acfErr) {
+        console.warn(`Base ACF indisponível para ${bookInfo.namePt} ${chNum}, tentando API externa:`, acfErr);
       }
 
-      throw new Error(`Texto não encontrado para ${bookInfo.namePt} ${chNum}`);
+      if (abortController.signal.aborted) {
+        throw new DOMException('Aborted', 'AbortError');
+      }
+
+      // 2. Fallback Estruturado (arc1911 - Almeida Revista e Corrigida na bible-api.com)
+      try {
+        const arcUrl = `https://bible-api.com/data/arc1911/${bookInfo.id}/${chNum}`;
+        const res = await fetchWithTimeout(arcUrl, 5000, abortController.signal);
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.verses) && data.verses.length > 0) {
+            return data.verses.map((v: any) => ({
+              book_name: v.book_name || v.book || bookInfo.namePt,
+              chapter: Number(v.chapter),
+              verse: Number(v.verse),
+              text: v.text || ''
+            }));
+          }
+        }
+      } catch (err: any) {
+        if (err?.name === 'AbortError') throw err;
+        console.warn(`Tentativa arc1911 falhou para ${bookInfo.id} ${chNum}:`, err);
+      }
+
+      // 3. Fallback Estruturado (blivre - Bíblia Livre na bible-api.com)
+      try {
+        const blivreUrl = `https://bible-api.com/data/blivre/${bookInfo.id}/${chNum}`;
+        const res = await fetchWithTimeout(blivreUrl, 5000, abortController.signal);
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.verses) && data.verses.length > 0) {
+            return data.verses.map((v: any) => ({
+              book_name: v.book_name || v.book || bookInfo.namePt,
+              chapter: Number(v.chapter),
+              verse: Number(v.verse),
+              text: v.text || ''
+            }));
+          }
+        }
+      } catch (err: any) {
+        if (err?.name === 'AbortError') throw err;
+        console.warn(`Tentativa blivre falhou para ${bookInfo.id} ${chNum}:`, err);
+      }
+
+      throw new Error(`Texto não encontrado para ${bookInfo.namePt} ${chNum} (404)`);
     };
 
     const fetchText = async () => {
       setLoading(true);
       setError(null);
+      setContent(null);
       try {
-        let cleanRef = item.ref.replace(/–|—/g, '-').trim();
-
-        console.log(`📖 [Bible Reader]: Abrindo leitura: "${item.ref}" (limpo: "${cleanRef}")`);
+        let cleanRef = itemRef.replace(/[\u2012\u2013\u2014\u2015\u2212]/g, '-').trim();
 
         // Intercepta e corrige estritamente livros sem numeração de capítulo informada no plano
         if (BOOK_REFERENCE_CORRECTIONS[cleanRef]) {
           cleanRef = BOOK_REFERENCE_CORRECTIONS[cleanRef];
-          console.log(`📖 [Bible Reader]: Referência corrigida por BOOK_REFERENCE_CORRECTIONS: "${cleanRef}"`);
         }
 
         // Separação do nome do livro e da passagem numérica (capítulos / versículos)
@@ -695,78 +723,95 @@ const ReadingReader: React.FC<{
         }
 
         const bookInfo = lookupBookInfo(bookPt);
-        console.log(`🔍 [Bible Reader Diagnóstico]: Livro: "${bookPt}" -> Info Canônica:`, bookInfo, `| Passagem: "${passage}"`);
-
         if (!bookInfo) {
-          throw new Error(`Livro não identificado: "${bookPt}"`);
+          throw new Error(`Livro não identificado: "${bookPt}" (404)`);
         }
 
-        // Formatos de intervalo tratados: "1-3", "117-119:72", etc.
-        const rangeRegex = /^(\d+)(?::(\d+))?\s*(?:-|–|—)\s*(\d+)(?::(\d+))?$/;
-        const rangeMatch = passage.match(rangeRegex);
+        // Caso 1: capítulo único (ex: "1", "3:16", "119:73-176")
+        const singleMatch = passage.match(/^(\d+)(?::(\d+)(?:-(\d+))?)?$/);
+        // Caso 2: intervalo entre capítulos (ex: "1-6", "1-3", "117-119:72")
+        const rangeRegex = /^(\d+)(?::(\d+))?\s*-\s*(\d+)(?::(\d+))?$/;
+        const rangeMatch = !singleMatch ? passage.match(rangeRegex) : null;
 
         let finalVerses: Verse[] = [];
 
-        if (rangeMatch) {
-          const startChapter = parseInt(rangeMatch[1]);
-          const startVerse = rangeMatch[2] ? parseInt(rangeMatch[2]) : null;
-          const endChapter = rangeMatch[3] ? parseInt(rangeMatch[3]) : startChapter;
-          const endVerse = rangeMatch[4] ? parseInt(rangeMatch[4]) : null;
+        if (singleMatch) {
+          const ch = parseInt(singleMatch[1], 10);
+          const startV = singleMatch[2] ? parseInt(singleMatch[2], 10) : null;
+          const endV = singleMatch[3] ? parseInt(singleMatch[3], 10) : startV;
+          let chVerses = await fetchChapterVerses(bookInfo, ch);
+          if (startV) {
+            chVerses = chVerses.filter(v => v.verse >= startV && (!endV || v.verse <= endV));
+          }
+          finalVerses = chVerses;
+        } else if (rangeMatch) {
+          const startChapter = parseInt(rangeMatch[1], 10);
+          const startVerse = rangeMatch[2] ? parseInt(rangeMatch[2], 10) : null;
+          const endChapter = rangeMatch[3] ? parseInt(rangeMatch[3], 10) : startChapter;
+          const endVerse = rangeMatch[4] ? parseInt(rangeMatch[4], 10) : null;
 
-          // Busca capítulo por capítulo para garantir compatibilidade e nunca estourar limites
+          if (isNaN(startChapter) || isNaN(endChapter) || endChapter < startChapter) {
+            throw new Error(`Intervalo de capítulos inválido: "${passage}" (404)`);
+          }
+
+          const chaptersToFetch: number[] = [];
           for (let ch = startChapter; ch <= endChapter; ch++) {
-            let chVerses = await fetchChapterVerses(bookInfo, ch);
+            chaptersToFetch.push(ch);
+          }
 
-            // Filtragem de versículos nos limites do intervalo
-            if (ch === startChapter && startVerse) {
-              if (startChapter === endChapter && endVerse) {
-                chVerses = chVerses.filter(v => v.verse >= startVerse && v.verse <= endVerse);
-              } else {
-                chVerses = chVerses.filter(v => v.verse >= startVerse);
+          const chaptersVerses = await Promise.all(
+            chaptersToFetch.map(async (ch) => {
+              let chVerses = await fetchChapterVerses(bookInfo, ch);
+
+              if (ch === startChapter && startVerse) {
+                if (startChapter === endChapter && endVerse) {
+                  chVerses = chVerses.filter(v => v.verse >= startVerse && v.verse <= endVerse);
+                } else {
+                  chVerses = chVerses.filter(v => v.verse >= startVerse);
+                }
+              } else if (ch === endChapter && endVerse) {
+                chVerses = chVerses.filter(v => v.verse <= endVerse);
               }
-            } else if (ch === endChapter && endVerse) {
-              chVerses = chVerses.filter(v => v.verse <= endVerse);
-            }
 
-            finalVerses = [...finalVerses, ...chVerses];
-          }
+              return chVerses;
+            })
+          );
+
+          finalVerses = chaptersVerses.flat();
         } else {
-          // Caso seja apenas um capítulo: "Lucas 1" ou "João 3:16" ou "Judas 1"
-          const singleMatch = passage.match(/^(\d+)(?::(\d+)(?:-(\d+))?)?$/);
-          if (singleMatch) {
-            const ch = parseInt(singleMatch[1]);
-            const startV = singleMatch[2] ? parseInt(singleMatch[2]) : null;
-            const endV = singleMatch[3] ? parseInt(singleMatch[3]) : startV;
-            let chVerses = await fetchChapterVerses(bookInfo, ch);
-            if (startV) {
-              chVerses = chVerses.filter(v => v.verse >= startV && (!endV || v.verse <= endV));
-            }
-            finalVerses = chVerses;
-          } else {
-            const chNum = parseInt(passage) || 1;
-            finalVerses = await fetchChapterVerses(bookInfo, chNum);
-          }
+          const chNum = parseInt(passage, 10) || 1;
+          finalVerses = await fetchChapterVerses(bookInfo, chNum);
         }
 
         if (finalVerses.length === 0) {
-          throw new Error("Nenhum versículo encontrado.");
+          throw new Error("Nenhum versículo encontrado (404).");
         }
 
-        setContent({ reference: item.ref, text: "", verses: finalVerses });
+        if (!isCancelled) {
+          setContent({ reference: itemRef, text: "", verses: finalVerses });
+        }
       } catch (err: any) {
-        console.error(`🚨 [Bible API Error - Falha Geral]: Referência: "${item.ref}"`, err);
-        if (err.message && (err.message.includes("404") || err.message.toLowerCase().includes("not found"))) {
+        if (isCancelled || err?.name === 'AbortError') return;
+        console.error(`🚨 [Bible API Error - Falha Geral]: Referência: "${itemRef}"`, err);
+        if (err.message && (err.message.includes("404") || err.message.toLowerCase().includes("not found") || err.message.toLowerCase().includes("não encontrado"))) {
           setError("Texto não encontrado para esta referência na tradução escolhida.");
         } else {
           setError("Erro ao carregar o texto bíblico. Verifique sua conexão.");
         }
       } finally {
-        setLoading(false);
+        if (!isCancelled) {
+          setLoading(false);
+        }
       }
     };
 
     fetchText();
-  }, [item]);
+
+    return () => {
+      isCancelled = true;
+      abortController.abort();
+    };
+  }, [itemId, itemRef]);
 
   if (!item) return null;
 

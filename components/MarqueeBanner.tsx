@@ -15,7 +15,7 @@ interface MarqueeBannerProps {
 
 export const MarqueeBanner: React.FC<MarqueeBannerProps> = ({
   items,
-  bgColor = "bg-brand-neon",
+  bgColor = "bg-[#EA7100]",
   textColor = "text-black",
   rotate = 0,
   className = "",

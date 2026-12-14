@@ -1,9 +1,8 @@
 
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Star, Zap, User, MousePointer2, X, Instagram, ExternalLink } from 'lucide-react';
-import { SubtleWaveDivider } from './SubtleWaveDivider';
-import { DividerCreative } from './DividerCreative';
 import { useSiteConfig, DEFAULT_SITE_CONFIG, SiteConfig } from '../hooks/useSiteConfig';
 
 interface LeaderCardProps {
@@ -117,7 +116,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ previewConfig, theme
   const halftoneColor = isCopa ? '#05180c' : '#1e1b4b';
 
   return (
-    <section id="about-section" className={`relative w-full ${bgColorClass} pt-24 pb-32 lg:pt-14 lg:pb-16 overflow-hidden z-20`}>
+    <section id="about-section" className={`relative w-full min-h-[100dvh] ${bgColorClass} pt-24 pb-24 lg:pt-14 lg:pb-16 overflow-hidden z-20`}>
       
       {/* CSS Styles Localizados */}
       <style>{`
@@ -158,7 +157,6 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ previewConfig, theme
              <p className="mt-6 text-white/70 font-sans text-sm md:text-lg max-w-2xl text-center uppercase tracking-wider font-bold">
                 Conheça quem faz a obra acontecer
              </p>
-             <SubtleWaveDivider className="mt-8 opacity-30" width="180px" height="10px" color={isCopa ? "#ffdf00" : "#CCFF00"} />
         </div>
 
         {/* IEADMS Banner Image & Text */}
@@ -233,89 +231,87 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ previewConfig, theme
         </div>
       </div>
 
-      {/* BOTTOM DIVIDER (Transition to Footer/Black) */}
-      <div className="absolute bottom-0 left-0 right-0 w-full z-10">
-        <DividerCreative variant="particles" color={isCopa ? "text-[#009c3b]" : "text-brand-purple"} lineColor={isCopa ? "bg-[#009c3b]" : "bg-brand-purple"} opacity={0.3} />
-      </div>
-
       {/* --- MODAL DE SELEÇÃO DE INSTAGRAM --- */}
-      <AnimatePresence>
-        {showLeadersModal && (
-          <div className="fixed inset-0 z-[9999] flex items-center justify-center px-4">
-             {/* Backdrop */}
-             <motion.div 
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onClick={() => setShowLeadersModal(false)}
-                className="absolute inset-0 bg-black/80 backdrop-blur-sm"
-             />
-             
-             {/* Modal Content */}
-             <motion.div
-                initial={{ scale: 0.9, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.9, opacity: 0 }}
-                className="relative bg-[#1a1a1a] border-4 border-brand-purple p-6 md:p-8 rounded-3xl w-full max-w-sm shadow-[0_0_50px_rgba(91,33,182,0.5)] overflow-hidden"
-             >
-                <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-brand-neon via-brand-purple to-brand-neon" />
-
-                <button 
+      {typeof document !== 'undefined' && createPortal(
+        <AnimatePresence>
+          {showLeadersModal && (
+            <div className="fixed inset-0 z-[9999] flex items-center justify-center px-4">
+               {/* Backdrop */}
+               <motion.div 
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
                   onClick={() => setShowLeadersModal(false)}
-                  className="absolute top-4 right-4 text-white/50 hover:text-white hover:rotate-90 transition-all"
-                >
-                  <X size={24} />
-                </button>
+                  className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+               />
+               
+               {/* Modal Content */}
+               <motion.div
+                  initial={{ scale: 0.9, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.9, opacity: 0 }}
+                  className="relative bg-[#1a1a1a] border-4 border-brand-purple p-6 md:p-8 rounded-3xl w-full max-w-sm shadow-[0_0_50px_rgba(91,33,182,0.5)] overflow-hidden"
+               >
+                  <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-brand-neon via-brand-purple to-brand-neon" />
 
-                <div className="flex flex-col items-center mb-8">
-                   <div className="w-16 h-16 bg-brand-purple rounded-full flex items-center justify-center mb-4 border-2 border-white shadow-lg animate-pulse">
-                      <Instagram size={32} className="text-white" />
-                   </div>
-                   <h3 className="text-2xl font-display uppercase text-white text-center leading-none">
-                      Quem você quer conhecer?
-                   </h3>
-                   <p className="text-white/50 text-xs mt-2 uppercase tracking-wide">Selecione um perfil para visitar</p>
-                </div>
-
-                <div className="flex flex-col gap-4">
-                  {/* Option 1: Joelson */}
-                  <button
-                    onClick={() => handleInstagramRedirect('https://www.instagram.com/joelsonsilva_santos/')}
-                    className="group w-full py-4 px-4 rounded-2xl bg-[#1a1a1a] border-2 border-white/10 hover:border-brand-neon hover:bg-brand-neon/10 transition-all flex items-center justify-between"
+                  <button 
+                    onClick={() => setShowLeadersModal(false)}
+                    className="absolute top-4 right-4 text-white/50 hover:text-white hover:rotate-90 transition-all"
                   >
-                    <div className="flex items-center gap-3">
-                       <div className="w-10 h-10 rounded-full bg-white/10 group-hover:bg-brand-neon flex items-center justify-center text-white group-hover:text-black font-bold transition-colors">
-                         <User size={20} />
-                       </div>
-                       <div className="flex flex-col items-start">
-                          <span className="text-white font-bold uppercase tracking-wide group-hover:text-brand-neon transition-colors">Pr. Joelson</span>
-                          <span className="text-white/40 text-[10px]">@joelsonsilva_santos</span>
-                       </div>
-                    </div>
-                    <ExternalLink size={18} className="text-white/30 group-hover:text-brand-neon" />
+                    <X size={24} />
                   </button>
 
-                  {/* Option 2: Mariana */}
-                  <button
-                    onClick={() => handleInstagramRedirect('https://www.instagram.com/marianalima_rb/')}
-                    className="group w-full py-4 px-4 rounded-2xl bg-[#1a1a1a] border-2 border-white/10 hover:border-brand-pink hover:bg-brand-pink/10 transition-all flex items-center justify-between"
-                  >
-                     <div className="flex items-center gap-3">
-                       <div className="w-10 h-10 rounded-full bg-white/10 group-hover:bg-brand-pink flex items-center justify-center text-white font-bold transition-colors">
-                         <User size={20} />
-                       </div>
-                       <div className="flex flex-col items-start">
-                          <span className="text-white font-bold uppercase tracking-wide group-hover:text-brand-pink transition-colors">Mariana</span>
-                          <span className="text-white/40 text-[10px]">@marianalima_rb</span>
-                       </div>
-                    </div>
-                    <ExternalLink size={18} className="text-white/30 group-hover:text-brand-pink" />
-                  </button>
-                </div>
-             </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+                  <div className="flex flex-col items-center mb-8">
+                     <div className="w-16 h-16 bg-brand-purple rounded-full flex items-center justify-center mb-4 border-2 border-white shadow-lg animate-pulse">
+                        <Instagram size={32} className="text-white" />
+                     </div>
+                     <h3 className="text-2xl font-display uppercase text-white text-center leading-none">
+                        Quem você quer conhecer?
+                     </h3>
+                     <p className="text-white/50 text-xs mt-2 uppercase tracking-wide">Selecione um perfil para visitar</p>
+                  </div>
+
+                  <div className="flex flex-col gap-4">
+                    {/* Option 1: Joelson */}
+                    <button
+                      onClick={() => handleInstagramRedirect('https://www.instagram.com/joelsonsilva_santos/')}
+                      className="group w-full py-4 px-4 rounded-2xl bg-[#1a1a1a] border-2 border-white/10 hover:border-brand-neon hover:bg-brand-neon/10 transition-all flex items-center justify-between"
+                    >
+                      <div className="flex items-center gap-3">
+                         <div className="w-10 h-10 rounded-full bg-white/10 group-hover:bg-brand-neon flex items-center justify-center text-white group-hover:text-black font-bold transition-colors">
+                           <User size={20} />
+                         </div>
+                         <div className="flex flex-col items-start">
+                            <span className="text-white font-bold uppercase tracking-wide group-hover:text-brand-neon transition-colors">Pr. Joelson</span>
+                            <span className="text-white/40 text-[10px]">@joelsonsilva_santos</span>
+                         </div>
+                      </div>
+                      <ExternalLink size={18} className="text-white/30 group-hover:text-brand-neon" />
+                    </button>
+
+                    {/* Option 2: Mariana */}
+                    <button
+                      onClick={() => handleInstagramRedirect('https://www.instagram.com/marianalima_rb/')}
+                      className="group w-full py-4 px-4 rounded-2xl bg-[#1a1a1a] border-2 border-white/10 hover:border-brand-pink hover:bg-brand-pink/10 transition-all flex items-center justify-between"
+                    >
+                       <div className="flex items-center gap-3">
+                         <div className="w-10 h-10 rounded-full bg-white/10 group-hover:bg-brand-pink flex items-center justify-center text-white font-bold transition-colors">
+                           <User size={20} />
+                         </div>
+                         <div className="flex flex-col items-start">
+                            <span className="text-white font-bold uppercase tracking-wide group-hover:text-brand-pink transition-colors">Mariana</span>
+                            <span className="text-white/40 text-[10px]">@marianalima_rb</span>
+                         </div>
+                      </div>
+                      <ExternalLink size={18} className="text-white/30 group-hover:text-brand-pink" />
+                    </button>
+                  </div>
+               </motion.div>
+            </div>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
 
     </section>
   );

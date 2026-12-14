@@ -277,7 +277,7 @@ export const UpcomingEventsSection: React.FC<UpcomingEventsSectionProps> = ({ fi
   return (
     <section 
       id="proximos-encontros" 
-      className="relative w-full py-12 md:py-20 lg:py-20 overflow-hidden select-none bg-[#0a0812]"
+      className="relative w-full min-h-[100dvh] flex flex-col justify-center py-12 md:py-20 lg:py-20 overflow-hidden select-none bg-[#0a0812]"
     >
       {/* Mesh Gradient escuro com base #0a0812 */}
       <MeshGradientBackground className="absolute inset-0 z-0 pointer-events-none" />

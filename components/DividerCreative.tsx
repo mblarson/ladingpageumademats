@@ -17,8 +17,8 @@ interface DividerCreativeProps {
  */
 export const DividerCreative: React.FC<DividerCreativeProps> = ({
   variant = 'bubbles',
-  color = 'text-brand-neon',
-  lineColor = 'bg-brand-neon',
+  color = 'text-[#EA7100]',
+  lineColor = 'bg-[#EA7100]',
   className = "",
   opacity = 0.3
 }) => {

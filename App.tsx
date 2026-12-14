@@ -1,11 +1,11 @@
 
-import React, { useState, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import { HeroSection } from './components/HeroSection';
-import { UpcomingEventsSection } from './components/UpcomingEventsSection';
 import { AboutSection } from './components/AboutSection';
 import { ActionSection } from './components/ActionSection';
 import { StoreSection } from './components/StoreSection';
 import { JesusReinaBanner } from './components/JesusReinaBanner';
+import { ScrollStackSection } from './components/ScrollStackSection';
 import { WelcomeExperience } from './components/WelcomeExperience';
 import { motion, useScroll, useSpring, useTransform, AnimatePresence } from 'framer-motion';
 import { supabase } from './lib/supabaseClient';
@@ -45,6 +45,11 @@ export default function App() {
   const [isGlobalLoading, setIsGlobalLoading] = useState(true);
   const [slides, setSlides] = useState<HeroSlide[]>([]);
   const [slidesLoading, setSlidesLoading] = useState(true);
+
+  const actionSectionRef = useRef<HTMLDivElement>(null);
+  const storeSectionRef = useRef<HTMLDivElement>(null);
+  const aboutSectionRef = useRef<HTMLDivElement>(null);
+  const footerRef = useRef<HTMLElement>(null);
 
   const normalizeHeroSlides = (rawSlides: any[]): HeroSlide[] => {
     return rawSlides.map((s: any) => ({
@@ -264,17 +269,33 @@ export default function App() {
     }
 
     return (
-      <main className="w-full relative bg-brand-dark min-h-screen text-white overflow-hidden">
+      <main className="w-full relative bg-black min-h-screen text-white overflow-x-clip">
         <motion.div className="fixed top-0 left-0 right-0 h-1.5 bg-brand-neon origin-left z-[100]" style={{ scaleX }} />
         <div className="fixed right-4 md:right-8 top-1/2 -translate-y-1/2 h-[50vh] w-[2px] bg-white/10 rounded-full z-[90] hidden md:block pointer-events-none">
             <motion.div style={{ top: yPath }} className="absolute -left-[11px] w-6 h-6 bg-brand-neon rounded-full border-2 border-black flex items-center justify-center shadow-[0_0_15px_rgba(204,255,0,0.6)]"><Zap size={12} className="fill-black text-black" /></motion.div>
         </div>
-        <HeroSection onNavigate={handleNavigate} theme={systemTheme} initialSlides={slides} />
-        <UpcomingEventsSection firstImageUrl={config.section2_first_image_url} />
-        <ActionSection onNavigate={handleNavigate} theme={systemTheme} />
-        <JesusReinaBanner theme={systemTheme} />
-        <StoreSection theme={systemTheme} />
-        <AboutSection theme={systemTheme} />
+
+        <ScrollStackSection zIndex={10} isOverlapping={false} coveredByRef={actionSectionRef}>
+          <HeroSection onNavigate={handleNavigate} theme={systemTheme} initialSlides={slides} />
+        </ScrollStackSection>
+
+        <ScrollStackSection ref={actionSectionRef} zIndex={20} coveredByRef={storeSectionRef}>
+          <ActionSection onNavigate={handleNavigate} theme={systemTheme} />
+        </ScrollStackSection>
+
+        <ScrollStackSection
+          ref={storeSectionRef}
+          zIndex={30}
+          coveredByRef={aboutSectionRef}
+          className={systemTheme === 'copa' ? 'bg-[#009c3b]' : 'bg-[#2563eb]'}
+        >
+          <JesusReinaBanner theme={systemTheme} />
+          <StoreSection theme={systemTheme} />
+        </ScrollStackSection>
+
+        <ScrollStackSection ref={aboutSectionRef} zIndex={40} coveredByRef={footerRef}>
+          <AboutSection theme={systemTheme} />
+        </ScrollStackSection>
         
         <AnimatePresence>
           {tourUser && (
@@ -285,7 +306,7 @@ export default function App() {
           )}
         </AnimatePresence>
 
-        <footer className="py-12 bg-black text-center text-gray-500 font-sans uppercase tracking-widest text-xs border-t border-white/5 relative">
+        <footer ref={footerRef} className="py-12 bg-black text-center text-gray-500 font-sans uppercase tracking-widest text-xs border-t border-white/5 relative z-[50]">
           <p>© 2026 UMADEMATS. Todos os direitos reservados.</p>
           <p className="mt-2 text-[10px] opacity-30">Desenvolvido para o Reino.</p>
           <button onClick={() => handleNavigate('admin')} className="absolute bottom-4 right-4 opacity-50 hover:opacity-100 transition-opacity text-white font-bold p-2 text-[10px]" title="Área Administrativa">

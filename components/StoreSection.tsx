@@ -28,7 +28,7 @@ export const StoreSection: React.FC<StoreSectionProps> = ({ theme = 'default' })
   const isCopa = theme === 'copa';
 
   return (
-    <section className={`relative py-12 md:py-16 lg:py-8 ${isCopa ? 'bg-[#009c3b]' : 'bg-[#2563eb]'} overflow-hidden border-b-4 border-black`}>
+    <section className={`relative flex-1 flex flex-col justify-center py-12 md:py-16 lg:py-8 ${isCopa ? 'bg-[#009c3b]' : 'bg-[#2563eb]'} overflow-hidden`}>
       
       {/* Starburst Pattern Background - Replicating Image in Code WITHOUT heavy SVG filters */}
       <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden scale-110">

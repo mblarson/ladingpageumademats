@@ -16,7 +16,7 @@ interface SubtleWaveDividerProps {
  */
 export const SubtleWaveDivider: React.FC<SubtleWaveDividerProps> = ({ 
   className = "", 
-  color = "#CCFF00", // Default to brand-neon
+  color = "#EA7100",
   width = "100%",
   height = "12px",
   animate = true
